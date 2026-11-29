@@ -1,0 +1,230 @@
+# ClassInsights CV Service Configuration
+# All thresholds and tunables in one place - override via env vars
+
+# ─── Performance ──────────────────────────────────────────────────────────────
+cv_face_width: 640           # MediaPipe input width cap (0 = no resize)
+cv_phone_width: 960          # YOLO phone input width cap
+cv_phone_every: 0.4          # Min seconds between YOLO calls (throttle)
+cv_session_ttl: 600          # Idle session eviction (seconds)
+
+# ─── MediaPipe Models ─────────────────────────────────────────────────────────
+face_landmarker_model: "face_landmarker.task"
+pose_landmarker_model: "pose_landmarker_lite.task"  # or pose_landmarker_heavy.task
+
+# ─── YOLO ─────────────────────────────────────────────────────────────────────
+yolo_weights: "yolov8n.pt"
+yolo_phone_class: 67          # COCO class ID for cell phone
+yolo_conf: 0.25               # YOLO confidence threshold
+
+# ─── EAR (Eye Aspect Ratio) Baselines ────────────────────────────────────────
+ear_baseline_alpha: 0.02      # EMA update rate for per-slot EAR baseline
+ear_baseline_min_frames: 30   # Frames before adaptive baseline activates
+ear_z_sleep: -1.5             # EAR z-score threshold for SLEEP
+ear_z_attentive: 0.5          # EAR z-score threshold for ATTENTIVE
+ear_prior_mu: 0.26            # Population prior mean (before calibration)
+ear_prior_sd: 0.04            # Population prior std
+
+# ─── Behavior Classification Thresholds (Frame-level) ─────────────────────────
+# SLEEP
+sleep_ear_closed: 0.15
+sleep_ear_droopy_pitch: -10
+sleep_ear_very_droopy: 0.17
+sleep_ear_droopy_pitch2: -16
+sleep_ear_slightly_closed: 0.17
+
+# PHONE
+phone_overlap_high: 0.28
+phone_overlap_med: 0.12
+phone_pitch_thresh: -6
+phone_pitch_strong: -14
+phone_ear_min: 0.17
+phone_lar_max: 0.30
+
+# TALKATIVE
+talk_lar_high: 0.32
+talk_lar_med: 0.24
+talk_lar_low: 0.20
+talk_yaw_thresh: 10
+
+# CONFUSION
+confusion_brow_high: 0.35
+confusion_yaw_max: 22
+confusion_lar_max: 0.32
+confusion_ear_min: 0.16
+confusion_brow_very_high: 0.5
+confusion_yaw_max2: 28
+
+# BOREDOM
+boredom_yaw_high: 18
+boredom_ear_min: 0.17
+boredom_lar_max: 0.30
+boredom_yaw_med: 14
+boredom_pitch_thresh: -6
+boredom_phone_max: 0.15
+boredom_pitch_back: 14
+boredom_ear_min2: 0.16
+
+# ATTENTIVE
+attentive_ear_min: 0.19
+attentive_lar_max: 0.22
+attentive_yaw_max: 12
+attentive_pitch_range: 10
+attentive_phone_max: 0.12
+attentive_brow_max: 0.35
+attentive_ear_min2: 0.17
+attentive_lar_max2: 0.24
+attentive_yaw_max2: 16
+attentive_pitch_range2: 14
+attentive_phone_max2: 0.15
+attentive_min_score: 0.18
+
+# ─── Behavior Fusion ──────────────────────────────────────────────────────────
+fusion_rule_weight: 0.65
+fusion_mlp_weight: 0.35
+fusion_mlp_boost_thresh: 0.45
+fusion_mlp_boost_factor: 0.75
+
+# Hard vetoes
+veto_sleep_ear_open: 0.22
+veto_sleep_max: 0.25
+veto_sleep_ear_closed: 0.15
+veto_sleep_force: 0.9
+veto_attentive_max: 0.2
+veto_phone_no_overlap: 0.10
+veto_phone_pitch: -8
+veto_phone_max: 0.32
+veto_talk_lar_min: 0.18
+veto_talk_max: 0.3
+veto_confusion_brow_min: 0.28
+veto_confusion_max: 0.3
+
+# Priority order (high to low)
+behavior_priority:
+  - "PHONE"
+  - "SLEEP"
+  - "TALKATIVE"
+  - "CONFUSION"
+  - "BOREDOM"
+  - "ATTENTIVE"
+
+# Confidence gates
+conf_gate_attentive: 0.48
+conf_gate_concerning: 0.48
+conf_min: 0.3
+conf_max: 0.99
+
+# Temporal smoothing
+behavior_history_len: 3
+smooth_last2_agree: true
+
+# ─── Temporal Engine (behavior_engine.py) ────────────────────────────────────
+hist_max: 90                  # Samples kept per person (~30-45s)
+short_w: 4                    # Velocity window (~1-2s)
+window_w: 14                  # Ratio/energy window (~4-7s)
+hyst_frames: 2                # Consecutive frames to switch label
+baseline_min: 6               # Calm samples before z-scores activate
+baseline_alpha_m: 0.08        # EMA rate for baseline mean
+baseline_alpha_v: 0.05        # EMA rate for baseline variance
+calm_yaw_vel: 10.0            # deg/s - head motion threshold for calm
+calm_lar_energy: 0.09         # Mouth energy threshold for calm
+drift_z: 2.2                  # Z-score for drift events
+drift_cooldown_s: 8.0         # Cooldown between drift events
+track_ttl_s: 3.0              # Forget person unseen this long
+max_tracks: 24                # Max concurrent tracks
+event_max: 12                 # Max events per track
+
+# ─── Head Pose (solvePnP + EMA) ──────────────────────────────────────────────
+pose_ema_alpha: 0.3           # Temporal smoothing for solvePnP output
+pose_history_len: 5           # Frames for pose EMA
+
+# ─── Collar Detection (Attire) ───────────────────────────────────────────────
+collar_score_thr: 0.55        # Score threshold for FORMAL
+
+# ─── Phone Detection Smoothing ───────────────────────────────────────────────
+phone_stream_window: 3        # Session-level: require 2/3 positives
+phone_face_window: 5          # Per-face: require 3/5 positives
+phone_face_min_votes: 3
+
+# ─── MLP ──────────────────────────────────────────────────────────────────────
+mlp_model_path: "behavior_mlp.pth"
+mlp_input_dim: 5
+mlp_hidden_dim: 16
+mlp_temperature: 1.0          # Temperature scaling for calibration
+
+# ─── Face Recognition ────────────────────────────────────────────────────────
+face_recog_sim_threshold: 0.78
+face_recog_solo_boost: 0.7
+
+# ─── Listening Percentage ────────────────────────────────────────────────────
+listen_yaw_weight: 0.45
+listen_pitch_weight: 0.35
+listen_concerning_penalty: 0.35
+
+# ─── Engagement ──────────────────────────────────────────────────────────────
+engagement_phone_sleep_penalty: 0.1
+engagement_talk_boredom_penalty: 0.35
+
+# ─── Liveness ────────────────────────────────────────────────────────────────
+liveness_ear_threshold: 0.15
+liveness_conf_open: 0.9
+liveness_conf_closed: 0.6
+
+# ─── Enhanced Behavior Detection ──────────────────────────────────────────────
+# Drowsiness (PERCLOS + blink rate + microsleeps)
+drowsiness_perclos_threshold: 0.35      # Eye closed ratio over 60s
+drowsiness_blink_rate_min: 3            # Blinks/min (low = drowsy)
+drowsiness_blink_rate_max: 30           # Blinks/min (high = stress)
+drowsiness_microsleep_frames: 3         # Consecutive closed-eye frames
+drowsiness_ear_closure_threshold: 0.18  # EAR for "eye closed"
+drowsiness_window_seconds: 60           # PERCLOS window
+
+# Emotion detection (from blendshapes)
+emotion_confidence_threshold: 0.4
+emotions_enabled:
+  - "NEUTRAL"
+  - "HAPPY"
+  - "SAD"
+  - "ANGRY"
+  - "SURPRISED"
+  - "FEARFUL"
+  - "DISGUSTED"
+  - "CONTEMPT"
+
+# Activity recognition
+activity_confidence_threshold: 0.5
+activities:
+  - "READING"       # Head down, gaze down, low motion
+  - "WRITING"       # Head down, hand near face, periodic motion
+  - "PHONE_USE"     # Gaze down, phone detected, hand near face
+  - "TALKING"       # High LAR, gaze forward/side
+  - "LISTENING"     # Gaze forward, low LAR, stable pose
+  - "DISTRACTED"    # Gaze away, high yaw variance
+  - "IDLE"          # Neutral, low everything
+
+# Attention quality (continuous 0-1 score)
+attention_gaze_weight: 0.35
+attention_pose_weight: 0.25
+attention_blink_weight: 0.15
+attention_motion_weight: 0.15
+attention_consistency_weight: 0.10
+attention_min_score: 0.0
+attention_max_score: 1.0
+
+# Occlusion handling
+occlusion_glasses_threshold: 0.5        # Eye region edge density
+occlusion_mask_threshold: 0.6           # Lower face coverage
+occlusion_hand_threshold: 0.4           # Hand near face IoU
+occlusion_min_landmark_visibility: 0.5  # MediaPipe visibility
+
+# Behavior smoothing (enhanced)
+behavior_ema_alpha: 0.2                 # Per-frame behavior smoothing
+behavior_min_duration_frames: 5         # Minimum frames before behavior change
+
+# ─── Security ──────────────────────────────────────────────────────────────────
+jwt_expiry_minutes: 60
+jwt_refresh_expiry_days: 7
+rate_limit_requests: 100
+rate_limit_window_seconds: 60
+data_retention_days: 30
+face_data_retention_days: 90
+audit_log_path: "logs/audit.log"

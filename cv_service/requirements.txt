@@ -1,0 +1,23 @@
+fastapi>=0.109.0
+uvicorn>=0.27.0
+# NOTE: use ONLY ONE opencv package. opencv-contrib-python is a superset
+# (mediapipe requires it) — installing both breaks cv2 (CascadeClassifier etc).
+opencv-contrib-python>=4.9.0
+numpy>=1.26.0
+pillow>=10.2.0
+python-multipart>=0.0.6
+ultralytics>=8.1.0
+mediapipe>=0.10.9
+torch>=2.1.2
+torchvision>=0.16.2
+scikit-learn>=1.3.2
+pandas>=2.1.4
+tensorflow>=2.15.0
+pyyaml>=6.0
+# PINNED: mediapipe 0.10.14 requires protobuf<5,>=4.25.3. protobuf 6+/7+
+# removed GetPrototype/FieldDescriptor.label and breaks ALL mediapipe APIs
+# (Tasks + legacy solutions) with AttributeError at import/create time.
+protobuf>=4.25.3,<5
+insightface>=0.7.3
+onnxruntime>=1.15.0
+prometheus-client>=0.19.0
